@@ -27,12 +27,76 @@
   },
   "scripts": {
     "start": "electron .",
-    "note": "node bin/note.js"
+    "note": "node bin/note.js",
+    "prebuild": "node scripts/prebuild.js",
+    "dist": "node scripts/prebuild.js && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
-    "electron": "^45.7.0"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Jot",
+  "author": "aliaihub",
+  "build": {
+    "appId": "app.jot",
+    "productName": "Jot",
+    "copyright": "Copyright (c) 2026 aliaihub",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "selection.js",
+      "icon.js",
+      "helper/build.js",
+      "helper/JotSelect.cs",
+      "*.html",
+      "app.js",
+      "capture.js",
+      "selectbar.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/JotSelect.exe",
+        "to": "JotSelect.exe"
+      },
+      {
+        "from": "build/cli",
+        "to": "cli"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "executableName": "Jot"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Jot",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "installer/installer.nsh",
+      "artifactName": "Jot-Setup-${version}.exe",
+      "license": "LICENSE"
+    }
   }
 }

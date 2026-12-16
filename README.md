@@ -22,15 +22,31 @@ Most note apps make you open them first. Jot works the other way around: it sits
 |---|---|
 | ![Notes window with search and editor](docs/main.png) | ![Quick note popup](docs/quick-note.png) |
 
-## Requirements
+## Download
+
+**[Download Jot for Windows](https://github.com/aliaihub/jot/releases/latest)** (`Jot-Setup-x.y.z.exe`, Windows 10/11, 64-bit)
+
+The installer runs without admin rights and installs for your user only. It adds:
+
+- Start Menu and desktop shortcuts
+- the `note` and `jot` commands, for any terminal and the Win+R box (no Node.js needed)
+- an uninstaller in **Settings → Apps**
+
+Uninstalling removes all of that but never touches your notes in `%USERPROFILE%\Jot`.
+
+> **"Windows protected your PC"?** The installer isn't code-signed yet, so Microsoft SmartScreen may warn about it the first time. Click **More info → Run anyway**. You can also build the installer yourself from source (see [Development](#development)).
+
+After installing, right-click the yellow tray icon and tick **Start with Windows** so the hotkeys keep working after a restart.
+
+## Requirements for running from source
 
 - Windows 10 or 11
 - [Node.js](https://nodejs.org) 18 or newer
-- The .NET Framework 4 C# compiler, which comes with Windows. The selection button uses it to build its small helper on first run.
+- The .NET Framework 4 C# compiler, which comes with Windows. When run from source, Jot uses it to build the selection button's small helper on first run. The installer ships it prebuilt.
 
 Jot is built and tested on Windows 11. The Electron app (hotkeys, tray, notes window) and the `note` CLI may also work on macOS and Linux, but that hasn't been tested. The selection button and `install.ps1` are Windows-only.
 
-## Install
+## Install from source
 
 ```powershell
 git clone https://github.com/aliaihub/jot.git
@@ -87,7 +103,7 @@ Settings live in `%USERPROFILE%\Jot\config.json` (tray → **Edit hotkeys**). Ch
 
 ## How the selection button works
 
-`helper/JotSelect.cs` is a small Windows helper. On first run, Jot compiles it with the C# compiler that ships with Windows and runs it alongside the app.
+`helper/JotSelect.cs` is a small Windows helper that runs alongside the app. The installer includes it prebuilt. When you run from source, Jot compiles it on first run with the C# compiler that ships with Windows.
 
 1. **Watching:** it uses a low-level *mouse* hook only. There is no keyboard hook, so it never sees what you type. When a drag, double/triple click or Shift+click starts on the text cursor, it tells Jot to show the pill. If a drag starts somewhere else, such as a page margin or a link, it asks the app through Windows UI Automation whether text is now selected, and shows the pill only if so.
 2. **Reading:** the selected text is read only when you click the pill or press the hotkey. Jot asks the app through UI Automation first. If the app doesn't support that, Jot sends `Ctrl+C` and then restores your previous clipboard contents. It never sends `Ctrl+C` to a terminal, where that could stop a running program.
@@ -117,8 +133,11 @@ capture.html/.js Quick-note popup
 selectbar.*      The floating Jot pill
 phone.html       Mobile capture page (offline queue)
 preload.js       The safe bridge between the windows and the main process
-bin/             `note` CLI and the `jot` / `note` command wrappers
-install.ps1      Adds PATH entry and Start Menu shortcut (-Uninstall to undo)
+bin/             `note` CLI and the `jot` / `note` command wrappers (running from source)
+install.ps1      For source checkouts: adds PATH entry and Start Menu shortcut (-Uninstall to undo)
+installer/       Installer extras: PATH hooks and the installed `note` / `jot` commands
+scripts/         prebuild.js: icon, helper and CLI staging for `npm run dist`
+icon.js          The app icon, drawn in code
 ```
 
 ## Development
@@ -130,6 +149,14 @@ $env:JOT_DEBUG = "1"                   # log selection-helper events to the cons
 ```
 
 `JOT_SNAPSHOT=<folder>` renders the app's windows to PNG files and quits. The screenshots in `docs/` were made this way from sample notes.
+
+### Building the installer
+
+```powershell
+npm run dist      # writes dist\Jot-Setup-<version>.exe
+```
+
+`scripts/prebuild.js` first draws the app icon, compiles the selection helper and stages the `note`/`jot` command files into `build/`. electron-builder then packages everything into an NSIS installer. `installer/installer.nsh` adds the commands to the user's PATH on install and removes them, plus the "Start with Windows" entry, on uninstall.
 
 ## License
 

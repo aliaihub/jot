@@ -4,13 +4,11 @@
 // Windows only. The work of watching the mouse and reading the selection is done by
 // helper/JotSelect.cs, compiled on first run with the C# compiler that ships with Windows.
 const { app, BrowserWindow, screen } = require('electron');
-const { spawn, execFile } = require('child_process');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const readline = require('readline');
-
-const SRC = path.join(__dirname, 'helper', 'JotSelect.cs');
-const FW = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319');
+const { SRC, compileHelper } = require('./helper/build');
 const SHOW_MS = 4000; // how long the pill waits for a click
 
 module.exports = function createSelection({ store, notify, preload, getCfg, prefillCapture }) {
@@ -27,23 +25,24 @@ module.exports = function createSelection({ store, notify, preload, getCfg, pref
   const exePath = () => path.join(app.getPath('userData'), 'JotSelect.exe');
 
   // ---------- helper process ----------
+  // Installed copies ship the helper precompiled; from source it's built on first run.
   function compile() {
     const exe = exePath();
+    if (app.isPackaged) {
+      // Run a copy, so the install folder never has a locked file during upgrades or uninstall.
+      const shipped = path.join(process.resourcesPath, 'JotSelect.exe');
+      try {
+        const a = fs.statSync(shipped);
+        let b = null;
+        try { b = fs.statSync(exe); } catch { /* first run */ }
+        if (!b || a.size !== b.size || a.mtimeMs > b.mtimeMs) fs.copyFileSync(shipped, exe);
+        return Promise.resolve(exe);
+      } catch (e) { return Promise.reject(e); }
+    }
     try {
       if (fs.statSync(exe).mtimeMs >= fs.statSync(SRC).mtimeMs) return Promise.resolve(exe);
     } catch { /* not built yet */ }
-    const args = ['/nologo', '/optimize', '/target:exe', `/out:${exe}`,
-      '/r:System.Windows.Forms.dll',
-      `/r:${path.join(FW, 'WPF', 'UIAutomationClient.dll')}`,
-      `/r:${path.join(FW, 'WPF', 'UIAutomationTypes.dll')}`,
-      `/r:${path.join(FW, 'WPF', 'WindowsBase.dll')}`,
-      SRC];
-    return new Promise((resolve, reject) => {
-      execFile(path.join(FW, 'csc.exe'), args, { windowsHide: true }, (err, stdout) => {
-        if (err) reject(new Error(String(stdout || err.message).trim().split('\n').slice(-3).join(' ')));
-        else resolve(exe);
-      });
-    });
+    return compileHelper(exe);
   }
 
   async function startHelper() {

@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const QRCode = require('qrcode');
 const store = require('./store');
 const createSelection = require('./selection');
+const { iconPixels } = require('./icon');
 
 const SNAPSHOT = process.env.JOT_SNAPSHOT; // dev only: render both windows to PNGs and quit
 const preload = path.join(__dirname, 'preload.js');
@@ -35,24 +36,7 @@ if (!app.requestSingleInstanceLock()) {
 
 // ---------- icon (drawn in code, no image files needed) ----------
 function drawIcon(size) {
-  const buf = Buffer.alloc(size * size * 4);
-  const m = Math.max(1, Math.round(size / 16));
-  const r = size * 0.24;
-  const lineH = Math.max(1, Math.round(size / 14));
-  const lines = [0.36, 0.53, 0.70].map((f) => Math.round(size * f));
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = Math.max(m + r - x, 0, x - (size - 1 - m - r));
-      const dy = Math.max(m + r - y, 0, y - (size - 1 - m - r));
-      const i = (y * size + x) * 4;
-      if (dx * dx + dy * dy > r * r) continue; // transparent outside the rounded square
-      const onLine = lines.some((ly, k) => y >= ly && y < ly + lineH
-        && x >= size * 0.26 && x <= size * (k === 2 ? 0.56 : 0.74));
-      const [R, G, B] = onLine ? [0x2a, 0x24, 0x10] : [0xff, 0xc8, 0x3d];
-      buf[i] = B; buf[i + 1] = G; buf[i + 2] = R; buf[i + 3] = 0xff; // BGRA
-    }
-  }
-  return nativeImage.createFromBitmap(buf, { width: size, height: size });
+  return nativeImage.createFromBitmap(iconPixels(size), { width: size, height: size });
 }
 
 // ---------- startup ----------
@@ -196,7 +180,8 @@ function toggleMain() {
 
 // ---------- tray ----------
 function loginItem() {
-  return { path: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] };
+  if (app.isPackaged) return { path: process.execPath, args: [], name: 'Jot' };
+  return { path: process.execPath, args: [app.getAppPath()] };
 }
 
 function buildMenu() {

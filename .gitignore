@@ -9,3 +9,4 @@ out/
 Thumbs.db
 # Local test data (real notes live in %USERPROFILE%\Jot, outside the repo)
 jot-data/
+build/
