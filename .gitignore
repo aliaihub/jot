@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+*.exe
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+# Local test data (real notes live in %USERPROFILE%\Jot, outside the repo)
+jot-data/

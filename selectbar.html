@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Jot selection</title>
+<style>
+  :root { --bg: #fffdf7; --fg: #1d1b16; --muted: #5f5a4e; --border: rgba(0,0,0,.16); --hover: #fff1c7; --ok: #1f7a34; --accent: #ffc83d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #2a2723; --fg: #f4f0e6; --muted: #b3ac9d; --border: rgba(255,255,255,.18); --hover: #3d3626; --ok: #6fd18a; }
+  }
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none;
+    font: 600 13px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  #pill {
+    position: absolute; left: 4px; top: 4px; display: inline-flex; align-items: stretch;
+    background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2); overflow: hidden;
+    animation: pop .12s ease-out;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(3px) scale(.96); } }
+  button { all: unset; display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--hover); }
+  button:active { filter: brightness(.95); }
+  #edit { padding: 7px 10px; border-left: 1px solid var(--border); color: var(--muted); }
+  #edit:hover { color: var(--fg); }
+  .icon { width: 15px; height: 15px; flex: none; }
+  #pill.saved #save { color: var(--ok); }
+  #pill.busy, #pill.saved, #pill.empty, #pill.blocked { cursor: default; }
+  #pill.busy #edit, #pill.saved #edit, #pill.empty #edit, #pill.blocked #edit { display: none; }
+  #pill.empty #save, #pill.blocked #save { color: var(--muted); }
+  @media (forced-colors: active) { #pill { border: 1px solid CanvasText; } }
+</style>
+</head>
+<body>
+  <div id="pill" role="toolbar" aria-label="Jot: save selected text">
+    <button id="save" title="Save the selected text to Jot">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="3.5" fill="#ffc83d"/>
+        <rect x="4.2" y="5" width="7.6" height="1.3" rx=".6" fill="#2a2410"/>
+        <rect x="4.2" y="7.6" width="7.6" height="1.3" rx=".6" fill="#2a2410"/>
+        <rect x="4.2" y="10.2" width="4.6" height="1.3" rx=".6" fill="#2a2410"/>
+      </svg>
+      <span id="label">Jot</span>
+    </button>
+    <button id="edit" title="Add a thought before saving" aria-label="Add a thought before saving">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.8 2.6l2.6 2.6L6 12.6 2.8 13.2l.6-3.2z"/>
+      </svg>
+    </button>
+  </div>
+  <script src="selectbar.js"></script>
+</body>
+</html>

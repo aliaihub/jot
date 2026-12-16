@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jot">
+<meta name="theme-color" content="#ffc83d">
+<title>Jot</title>
+<style>
+  :root { --bg: #fffdf7; --fg: #1d1b16; --muted: #5f5a4e; --border: rgba(0,0,0,.14); --accent: #ffc83d; --ok: #1f7a34; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1a1916; --fg: #f4f0e6; --muted: #aaa393; --border: rgba(255,255,255,.16); --ok: #6fd18a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px 24px; border-top: 6px solid var(--accent); min-height: 100vh; }
+  h1 { font-size: 15px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 4px 0 12px; }
+  textarea { width: 100%; min-height: 38vh; font: inherit; font-size: 19px; color: inherit; background: transparent;
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; resize: vertical; }
+  textarea:focus { outline: 2px solid var(--accent); }
+  button { width: 100%; margin-top: 12px; font: inherit; font-weight: 700; font-size: 18px; padding: 14px;
+    border: 0; border-radius: 12px; background: var(--accent); color: #2a2410; }
+  #status { min-height: 1.5em; margin: 10px 2px; font-weight: 600; }
+  #status.ok { color: var(--ok); }
+  h2 { font-size: 14px; color: var(--muted); margin: 18px 0 6px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 8px 2px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <h1>Jot</h1>
+  <textarea id="t" aria-label="Note text" placeholder="Type or dictate a note…" autofocus></textarea>
+  <button id="save">Save note</button>
+  <div id="status" role="status" aria-live="polite"></div>
+  <h2>Recent</h2>
+  <ul id="recent"></ul>
+<script>
+  const token = new URLSearchParams(location.search).get('t');
+  const t = document.getElementById('t'), status = document.getElementById('status');
+  const QUEUE = 'jot.queue', DRAFT = 'jot.draft';
+  const queue = () => JSON.parse(localStorage.getItem(QUEUE) || '[]');
+  const setQueue = (q) => localStorage.setItem(QUEUE, JSON.stringify(q));
+  t.value = localStorage.getItem(DRAFT) || '';
+  t.addEventListener('input', () => localStorage.setItem(DRAFT, t.value));
+
+  async function send(text) {
+    const r = await fetch(`/api/note?t=${encodeURIComponent(token)}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }),
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  }
+  function say(msg, ok) { status.textContent = msg; status.className = ok ? 'ok' : ''; }
+
+  async function flushQueue() {
+    const q = queue();
+    if (!q.length) return;
+    const left = [];
+    for (const text of q) { try { await send(text); } catch { left.push(text); } }
+    setQueue(left);
+    if (left.length < q.length) say(`Sent ${q.length - left.length} saved-offline note(s).`, true);
+    loadRecent();
+  }
+  async function loadRecent() {
+    try {
+      const r = await fetch(`/api/recent?t=${encodeURIComponent(token)}`);
+      const items = await r.json();
+      const ul = document.getElementById('recent');
+      ul.innerHTML = '';
+      for (const n of items) { const li = document.createElement('li'); li.textContent = n.title; ul.append(li); }
+    } catch {}
+  }
+  document.getElementById('save').addEventListener('click', async () => {
+    const text = t.value.trim();
+    if (!text) return t.focus();
+    t.value = ''; localStorage.removeItem(DRAFT);
+    try { await send(text); say('Saved to your PC ✓', true); loadRecent(); }
+    catch { setQueue([...queue(), text]); say(`PC not reachable: kept on this phone (${queue().length} waiting). It sends when you're back on home Wi-Fi.`); }
+    t.focus();
+  });
+  window.addEventListener('online', flushQueue);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) flushQueue(); });
+  flushQueue(); loadRecent();
+</script>
+</body>
+</html>

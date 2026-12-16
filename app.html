@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Jot</title>
+<style>
+  :root {
+    --bg: #faf8f2; --panel: #f1ede3; --fg: #1d1b16; --muted: #625c50; --border: rgba(0,0,0,.11);
+    --accent: #ffc83d; --accent-ink: #2a2410; --sel: #fff1c7; --focus: #2457d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1916; --panel: #22201c; --fg: #f4f0e6; --muted: #aaa393; --border: rgba(255,255,255,.12);
+      --sel: #3a3220; --focus: #8fb0ff; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  button:hover { background: var(--sel); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+
+  .app { display: grid; grid-template-columns: minmax(240px, 32%) 1fr; height: 100%; }
+  aside { display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--border); min-width: 0; }
+  .top { display: flex; gap: 8px; padding: 14px 12px 10px; }
+  .top input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px; }
+  .top button { font-size: 20px; line-height: 1; padding: 4px 12px; }
+  #list { list-style: none; margin: 0; padding: 0 6px 8px; overflow-y: auto; flex: 1; }
+  #list li { padding: 9px 11px; border-radius: 9px; cursor: pointer; margin-bottom: 2px; }
+  #list li:hover { background: color-mix(in srgb, var(--sel) 55%, transparent); }
+  #list li[aria-selected="true"] { background: var(--sel); }
+  #list li.active { box-shadow: inset 3px 0 0 var(--accent); }
+  #list .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #list .s { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #list .empty { color: var(--muted); cursor: default; }
+  .foot { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); font-size: 13.5px; }
+
+  main { display: flex; flex-direction: column; min-width: 0; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 12px 22px; border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--muted); min-height: 52px; }
+  .bar #state { margin-left: auto; }
+  #ed { flex: 1; border: 0; outline: none; resize: none; background: transparent; color: inherit;
+    font: inherit; font-size: 17px; line-height: 1.6; padding: 22px 28px; }
+  #ed::placeholder { color: var(--muted); }
+
+  .help { padding: 0 28px 24px; color: var(--muted); font-size: 14px; }
+  .help h2 { font-size: 15px; color: var(--fg); margin: 0 0 8px; }
+  .help ul { margin: 0; padding-left: 18px; }
+  .help li { margin: 3px 0; }
+  kbd { font: inherit; font-size: 12.5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--fg); }
+
+  dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--fg);
+    padding: 22px 26px; max-width: 440px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog h2 { margin: 0 0 6px; font-size: 18px; }
+  dialog p { margin: 6px 0; color: var(--muted); font-size: 14px; }
+  #qr { display: block; margin: 14px auto; width: 220px; height: 220px; border-radius: 8px; background: #fff; }
+  #purl { display: block; font-size: 12.5px; word-break: break-all; color: var(--muted); text-align: center; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside aria-label="Notes">
+    <div class="top">
+      <input id="q" type="search" placeholder="Search  ( / )" aria-label="Search notes"
+        role="combobox" aria-controls="list" aria-expanded="true" aria-autocomplete="list" autocomplete="off">
+      <button id="new" title="New note (Ctrl+N)" aria-label="New note">+</button>
+    </div>
+    <ul id="list" role="listbox" aria-label="Notes"></ul>
+    <div class="foot">
+      <button id="folder" title="Your notes are plain .md files">Open folder</button>
+      <button id="phoneBtn">Phone…</button>
+      <button id="helpBtn" aria-label="Keyboard shortcuts">?</button>
+    </div>
+  </aside>
+  <main>
+    <div class="bar">
+      <span id="meta">New note</span>
+      <span id="state" role="status" aria-live="polite"></span>
+      <button id="del" title="Move to trash (Ctrl+Delete)">Delete</button>
+    </div>
+    <textarea id="ed" aria-label="Note text" placeholder="Start typing. It saves itself."></textarea>
+    <section class="help" id="help" hidden>
+      <h2>Jot is always one keystroke away</h2>
+      <ul id="helpList"></ul>
+    </section>
+  </main>
+</div>
+
+<dialog id="phone" aria-labelledby="phoneTitle">
+  <h2 id="phoneTitle">Jot from your phone</h2>
+  <p>Your phone and this PC need to be on the same Wi-Fi. Scan the code, then use <b>Add to Home Screen</b> so Jot sits next to your apps.</p>
+  <div id="phoneOn" hidden>
+    <img id="qr" alt="QR code that opens the phone capture page">
+    <span id="purl"></span>
+    <p>If Windows asks, allow Jot on <b>private</b> networks. Notes typed while away are kept on the phone and sent when you're back.</p>
+  </div>
+  <p id="phoneOff">Phone capture is off. Turning it on opens a small token-protected page on your home network.</p>
+  <div class="row">
+    <button id="phoneToggle" class="primary">Turn on</button>
+    <button id="phoneClose">Close</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

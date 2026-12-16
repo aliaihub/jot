@@ -1,0 +1,38 @@
+{
+  "name": "jot",
+  "version": "1.0.0",
+  "description": "A note taker that is always one keystroke away: select text anywhere and click Jot, global hotkeys, tray, CLI, Win+R and phone capture. Notes are plain Markdown files.",
+  "keywords": [
+    "notes",
+    "note-taking",
+    "electron",
+    "windows",
+    "markdown",
+    "quick-capture",
+    "productivity"
+  ],
+  "homepage": "https://github.com/aliaihub/jot#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aliaihub/jot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aliaihub/jot/issues"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "bin": {
+    "note": "bin/note.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "note": "node bin/note.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}
